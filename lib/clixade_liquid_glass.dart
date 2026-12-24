@@ -1,4 +1,4 @@
-/// Apple's native Liquid Glass for Clixade Flutter apps.
+/// Apple's native Liquid Glass for Flutter apps.
 ///
 /// - [GlassContainer]: glass behind any Flutter content, any size and shape
 /// - [GlassButton]: a tappable glass container (also `GlassButton.icon`)

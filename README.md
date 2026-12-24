@@ -1,7 +1,7 @@
 # clixade_liquid_glass
 
-Apple's native **Liquid Glass** for our Flutter apps, on any container, button
-or tab bar, at any size.
+Apple's native **Liquid Glass** for Flutter apps, on any container, button or
+tab bar, at any size.
 
 | Widget | What it is |
 |---|---|
@@ -15,18 +15,18 @@ widget. One widget covers all platforms; no `if (Platform.isIOS)` needed.
 
 ## Add it to an app
 
-```yaml
-dependencies:
-  clixade_liquid_glass:
-    path: ../clixade_liquid_glass        # package next to the app
-  # or, from the team repo:
-  # clixade_liquid_glass:
-  #   git:
-  #     url: https://github.com/awaisClixade/clixade_liquid_glass.git
-  #     ref: v1.0.0
+```sh
+flutter pub add clixade_liquid_glass
 ```
 
-`flutter pub get`, then a **full rebuild** (`flutter clean`, then run): native
+or in `pubspec.yaml`:
+
+```yaml
+dependencies:
+  clixade_liquid_glass: ^1.0.3
+```
+
+Then a **full rebuild** (`flutter clean`, then run): native
 code isn't picked up by hot reload or hot restart. Nothing goes in
 `AppDelegate`: the plugin registers itself. CocoaPods and Swift Package
 Manager both work.
@@ -128,4 +128,4 @@ See `example/` for a runnable demo of all three.
 
 ## License
 
-MIT, see [LICENSE](LICENSE). Copyright (c) 2026 Clixade.
+MIT, see [LICENSE](LICENSE). Copyright (c) 2026 Muhammad Awais.

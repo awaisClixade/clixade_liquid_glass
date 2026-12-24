@@ -1,3 +1,8 @@
+## 1.0.3
+
+* Copyright and author now Muhammad Awais. No code changes.
+* README: install from pub.dev (`flutter pub add clixade_liquid_glass`).
+
 ## 1.0.2
 
 * Listed on pub.dev for iOS only. No code changes; Android apps can still
