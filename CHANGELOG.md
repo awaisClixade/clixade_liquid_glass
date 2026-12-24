@@ -1,3 +1,8 @@
+## 1.0.2
+
+* Listed on pub.dev for iOS only. No code changes; Android apps can still
+  use it with the Flutter fallbacks.
+
 ## 1.0.1
 
 * Listed for Android as well as iOS on pub.dev: on Android every widget runs

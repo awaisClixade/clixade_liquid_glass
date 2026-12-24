@@ -1,6 +1,6 @@
 name: clixade_liquid_glass
 description: "Apple's native Liquid Glass (iOS 26+) for Flutter: containers, buttons and a tab bar, with Flutter fallbacks on Android and older iOS."
-version: 1.0.1
+version: 1.0.2
 repository: https://github.com/awaisClixade/clixade_liquid_glass
 issue_tracker: https://github.com/awaisClixade/clixade_liquid_glass/issues
 topics:
@@ -10,12 +10,10 @@ topics:
   - tab-bar
   - cupertino
 
-# Native glass on iOS 26+. On Android every widget runs its Flutter fallback,
-# so the package is listed for both: pub.dev would otherwise read iOS only off
-# the plugin section below.
+# Listed on pub.dev for iOS only: that's where the native glass is. (Android
+# apps can still depend on it; every widget then runs its Flutter fallback.)
 platforms:
   ios:
-  android:
 
 environment:
   sdk: ">=3.6.0 <4.0.0"
