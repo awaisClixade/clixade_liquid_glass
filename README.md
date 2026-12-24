@@ -22,7 +22,7 @@ dependencies:
   # or, from the team repo:
   # clixade_liquid_glass:
   #   git:
-  #     url: <team repo url>
+  #     url: https://github.com/awaisClixade/clixade_liquid_glass.git
   #     ref: v1.0.0
 ```
 
@@ -125,3 +125,7 @@ GlassTabBar(
   Symbols. `GlassContainer` / `GlassButton` take any Flutter child.
 
 See `example/` for a runnable demo of all three.
+
+## License
+
+MIT, see [LICENSE](LICENSE). Copyright (c) 2026 Clixade.

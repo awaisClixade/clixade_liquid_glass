@@ -10,10 +10,9 @@ Pod::Spec.new do |s|
 UIKit glass views shown through Flutter platform views (a glass shape and a
 UITabBar), so iOS 26 draws its own Liquid Glass.
                        DESC
-  # TODO: set the team's real repo URL and contact before sharing outside.
-  s.homepage         = 'http://example.com'
+  s.homepage         = 'https://github.com/awaisClixade/clixade_liquid_glass'
   s.license          = { :file => '../LICENSE' }
-  s.author           = { 'Clixade' => 'email@example.com' }
+  s.author           = { 'Clixade' => 'awais.cs777@gmail.com' }
   s.source           = { :path => '.' }
   s.source_files = 'clixade_liquid_glass/Sources/clixade_liquid_glass/**/*'
   s.dependency 'Flutter'
