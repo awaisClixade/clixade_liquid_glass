@@ -154,9 +154,11 @@ class GlassContainer extends StatelessWidget {
         width: width,
         height: height,
         child: Stack(
-          fit: width != null || height != null
-              ? StackFit.expand
-              : StackFit.loose,
+          // Passthrough: the child gets exactly the box's constraints. With a
+          // fixed height it fills it; without one it takes its own height.
+          // `expand` broke the second case: width alone inside a scroll view
+          // forced the child to an infinite height.
+          fit: StackFit.passthrough,
           children: [
             Positioned.fill(
               child: supported ? _nativeGlass() : _frostedGlass(),

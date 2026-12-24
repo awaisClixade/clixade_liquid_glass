@@ -1,3 +1,9 @@
+## 1.0.4
+
+* Fix: a `GlassContainer` (or `GlassButton`) given a width but no height
+  inside a scroll view or Column threw "BoxConstraints forces an infinite
+  height". It now takes its child's height.
+
 ## 1.0.3
 
 * Copyright and author now Muhammad Awais. No code changes.
