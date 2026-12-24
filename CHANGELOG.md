@@ -1,3 +1,8 @@
+## 1.0.1
+
+* Listed for Android as well as iOS on pub.dev: on Android every widget runs
+  its Flutter fallback. No code changes.
+
 ## 1.0.0
 
 * `GlassContainer`: native Liquid Glass behind any Flutter content; size,
