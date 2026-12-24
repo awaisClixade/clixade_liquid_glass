@@ -1,3 +1,10 @@
+## 1.0.5
+
+* Fix: tapping a `GlassTabBar` tab did nothing; only a drag switched tabs.
+  The native bar now gets its touches straight away instead of waiting on
+  Flutter's gesture arena, which let quick taps expire first. The same applies
+  to a `GlassContainer` with `interactive: true`.
+
 ## 1.0.4
 
 * Fix: a `GlassContainer` (or `GlassButton`) given a width but no height

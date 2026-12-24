@@ -1,5 +1,7 @@
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -109,6 +111,14 @@ class GlassContainer extends StatelessWidget {
       viewType: 'clixade_glass_effect',
       creationParams: params,
       creationParamsCodec: const StandardMessageCodec(),
+      // When the glass itself responds, it gets its touches straight away,
+      // as the tab bar does; otherwise Flutter's gesture arena holds quick
+      // taps back from the native view.
+      gestureRecognizers: interactive
+          ? <Factory<OneSequenceGestureRecognizer>>{
+              Factory<OneSequenceGestureRecognizer>(EagerGestureRecognizer.new),
+            }
+          : const <Factory<OneSequenceGestureRecognizer>>{},
     );
 
     // Touches go to Flutter (the child, or whatever is behind) unless the

@@ -1,6 +1,6 @@
 name: clixade_liquid_glass
 description: "Apple's native Liquid Glass (iOS 26+) for Flutter: containers, buttons and a tab bar, with Flutter fallbacks on Android and older iOS."
-version: 1.0.4
+version: 1.0.5
 repository: https://github.com/awaisClixade/clixade_liquid_glass
 issue_tracker: https://github.com/awaisClixade/clixade_liquid_glass/issues
 topics:

@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -121,6 +123,13 @@ class _GlassTabBarState extends State<GlassTabBar> {
           'brightness': widget.brightness.name,
         },
         creationParamsCodec: const StandardMessageCodec(),
+        // Claim every touch on the bar for the native view at once. Without
+        // this Flutter holds touches back while its gesture arena decides; a
+        // drag lasts long enough to get through, a quick tap doesn't, so taps
+        // on the tabs did nothing.
+        gestureRecognizers: <Factory<OneSequenceGestureRecognizer>>{
+          Factory<OneSequenceGestureRecognizer>(EagerGestureRecognizer.new),
+        },
         onPlatformViewCreated: (id) {
           _channel = MethodChannel('clixade_glass_tab_bar_$id')
             ..setMethodCallHandler((call) async {

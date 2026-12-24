@@ -23,7 +23,7 @@ or in `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  clixade_liquid_glass: ^1.0.4
+  clixade_liquid_glass: ^1.0.5
 ```
 
 Then a **full rebuild** (`flutter clean`, then run): native
