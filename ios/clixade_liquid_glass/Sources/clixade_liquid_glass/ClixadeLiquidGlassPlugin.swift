@@ -89,19 +89,50 @@ class GlassTabBarView: NSObject, FlutterPlatformView, UITabBarDelegate {
 
     let params = GlassParams(args)
     let items = params.raw["items"] as? [[String: String]] ?? []
+    let unselected = params.color("unselectedTintColor")
     tabBar.items = items.enumerated().map { index, item in
+      var image = UIImage(systemName: item["icon"] ?? "circle")
+      // iOS 26's Liquid Glass tab bar ignores `unselectedItemTintColor` and
+      // draws unselected icons in its own dark label colour. An icon that is
+      // already coloured (.alwaysOriginal) is left as it is, so the colour
+      // sticks. The selected image stays a template, so `tintColor` still
+      // colours it.
+      if let color = unselected {
+        image = image?.withTintColor(color, renderingMode: .alwaysOriginal)
+      }
       let tabItem = UITabBarItem(
         title: item["title"],
-        image: UIImage(systemName: item["icon"] ?? "circle"),
+        image: image,
         selectedImage: UIImage(systemName: item["selectedIcon"] ?? item["icon"] ?? "circle")
       )
+      if let color = unselected {
+        tabItem.setTitleTextAttributes([.foregroundColor: color], for: .normal)
+      }
       tabItem.tag = index
       return tabItem
     }
 
     if let color = params.color("tintColor") { tabBar.tintColor = color }
-    if let color = params.color("unselectedTintColor") {
+    if let color = unselected {
+      // Still honoured before iOS 26.
       tabBar.unselectedItemTintColor = color
+      // iOS 26 takes the unselected label colour only from the appearance.
+      let appearance = UITabBarAppearance()
+      appearance.configureWithDefaultBackground()
+      for layout in [
+        appearance.stackedLayoutAppearance,
+        appearance.inlineLayoutAppearance,
+        appearance.compactInlineLayoutAppearance,
+      ] {
+        layout.normal.iconColor = color
+        layout.normal.titleTextAttributes = [.foregroundColor: color]
+        if let tint = params.color("tintColor") {
+          layout.selected.iconColor = tint
+          layout.selected.titleTextAttributes = [.foregroundColor: tint]
+        }
+      }
+      tabBar.standardAppearance = appearance
+      tabBar.scrollEdgeAppearance = appearance
     }
     tabBar.overrideUserInterfaceStyle = params.interfaceStyle
 

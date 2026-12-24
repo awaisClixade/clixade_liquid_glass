@@ -23,7 +23,7 @@ or in `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  clixade_liquid_glass: ^1.0.5
+  clixade_liquid_glass: ^1.0.6
 ```
 
 Then a **full rebuild** (`flutter clean`, then run): native
@@ -89,7 +89,8 @@ GlassTabBar(
   height: 64,
   selectedIndex: index,
   onTap: (i) => setState(() => index = i),
-  tintColor: AppColors.primary,
+  tintColor: AppColors.primary,      // selected tab
+  unselectedTintColor: Colors.grey, // inactive tabs (icon + label)
   items: const [
     GlassTabItem(title: 'Home', icon: 'house', selectedIcon: 'house.fill'),
     GlassTabItem(title: 'Settings', icon: 'gearshape', selectedIcon: 'gearshape.fill'),
@@ -103,7 +104,8 @@ GlassTabBar(
 | `items` | — | Icons are **SF Symbol** names (Apple's SF Symbols app). `selectedIcon` defaults to `icon`. |
 | `selectedIndex`, `onTap` | — | Changing the index from Flutter moves the native selection too. |
 | `height`, `width` | parent's size | Give it a height one way or another. |
-| `tintColor`, `unselectedTintColor` | system blue / grey | |
+| `tintColor` | system blue | Colour of the selected tab. |
+| `unselectedTintColor` | system grey | Colour of inactive icons and labels. Works on iOS 26+ too (since 1.0.6). |
 | `brightness` | `light` | As above. |
 | `fallback` | nothing | Your Flutter bar off iOS 26. |
 

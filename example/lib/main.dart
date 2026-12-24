@@ -112,6 +112,7 @@ class _DemoPageState extends State<DemoPage> {
               selectedIndex: _tab,
               onTap: (i) => setState(() => _tab = i),
               tintColor: _blue,
+              unselectedTintColor: Colors.grey,
               items: const [
                 GlassTabItem(
                   title: 'Home',

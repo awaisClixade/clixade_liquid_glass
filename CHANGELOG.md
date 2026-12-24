@@ -1,3 +1,9 @@
+## 1.0.6
+
+* Fix: `GlassTabBar`'s `unselectedTintColor` was ignored on iOS 26+, so
+  inactive icons and labels stayed the system's dark colour. It now colours
+  them on every iOS version.
+
 ## 1.0.5
 
 * Fix: tapping a `GlassTabBar` tab did nothing; only a drag switched tabs.
