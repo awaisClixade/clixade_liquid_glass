@@ -23,7 +23,7 @@ or in `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  clixade_liquid_glass: ^1.0.6
+  clixade_liquid_glass: ^1.1.0
 ```
 
 Then a **full rebuild** (`flutter clean`, then run): native
@@ -89,7 +89,7 @@ GlassTabBar(
   height: 64,
   selectedIndex: index,
   onTap: (i) => setState(() => index = i),
-  tintColor: AppColors.primary,      // selected tab
+  tintColor: AppColors.primary,      // selected tab (icon + label)
   unselectedTintColor: Colors.grey, // inactive tabs (icon + label)
   items: const [
     GlassTabItem(title: 'Home', icon: 'house', selectedIcon: 'house.fill'),
@@ -99,15 +99,72 @@ GlassTabBar(
 )
 ```
 
+### Full styling
+
+```dart
+GlassTabBar(
+  height: 64,
+  selectedIndex: index,
+  onTap: (i) => setState(() => index = i),
+  selectedIconColor: Colors.red,
+  unselectedIconColor: Colors.grey,
+  selectedLabelColor: Colors.black,
+  unselectedLabelColor: Colors.blueGrey, // before iOS 26 only, see below
+  labelStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+  badgeColor: Colors.green,
+  glassTintColor: Colors.blue.withValues(alpha: .15),
+  items: [
+    // Your own icon from assets (PNG/JPG, declared in pubspec.yaml).
+    const GlassTabItem(title: 'Home', iconAsset: 'assets/nav/home.png',
+        selectedIconAsset: 'assets/nav/home_filled.png'),
+    // A count badge; '' shows a plain dot, null hides it.
+    GlassTabItem(title: 'Saved', icon: 'heart', badge: '$savedCount'),
+    // This tab gets its own colour when selected.
+    const GlassTabItem(title: 'Pro', icon: 'crown', color: Colors.amber),
+    // A multi-coloured icon drawn as it is.
+    const GlassTabItem(title: 'Me', iconAsset: 'assets/nav/avatar.png',
+        keepIconColors: true),
+  ],
+)
+```
+
+**GlassTabBar**
+
 | Parameter | Default | Notes |
 |---|---|---|
-| `items` | — | Icons are **SF Symbol** names (Apple's SF Symbols app). `selectedIcon` defaults to `icon`. |
+| `items` | — | See `GlassTabItem` below. |
 | `selectedIndex`, `onTap` | — | Changing the index from Flutter moves the native selection too. |
 | `height`, `width` | parent's size | Give it a height one way or another. |
-| `tintColor` | system blue | Colour of the selected tab. |
-| `unselectedTintColor` | system grey | Colour of inactive icons and labels. Works on iOS 26+ too (since 1.0.6). |
+| `tintColor` | system blue | Selected tab, icon and label. |
+| `unselectedTintColor` | system grey | Inactive tabs, icon and label. |
+| `selectedIconColor`, `unselectedIconColor` | the tint colours | Icons only. |
+| `selectedLabelColor`, `unselectedLabelColor` | the tint colours | Labels only. `unselectedLabelColor` shows before iOS 26 only. |
+| `labelStyle` | system | Only `fontSize` and `fontWeight` are used (system font). |
+| `badgeColor` | system red | Background of every badge. |
+| `glassTintColor` | none | Tints the bar's glass. **Keep alpha low** (0.1–0.3). |
+| `assetIconSize` | `25` | Height in points of asset icons. |
 | `brightness` | `light` | As above. |
 | `fallback` | nothing | Your Flutter bar off iOS 26. |
+
+**GlassTabItem**
+
+| Parameter | Notes |
+|---|---|
+| `title` | Label text. |
+| `icon`, `selectedIcon` | **SF Symbol** names (Apple's SF Symbols app). `selectedIcon` defaults to `icon`. |
+| `iconAsset`, `selectedIconAsset` | Flutter asset paths; win over `icon`. Give `icon` or `iconAsset`. |
+| `keepIconColors` | `true` draws the icon in its own colours (multi-coloured artwork). |
+| `color` | This tab's colour when selected, icon and label. |
+| `badge` | `'3'`, `'New'`, or `''` for a dot. `null` hides it. |
+| `badgeColor` | This tab's badge background. |
+
+Changing any of these (a new badge count, a language change) restyles the
+bar in place.
+
+> **iOS 26+ inactive labels:** Liquid Glass draws inactive tab labels in the
+> system colour (dark on light glass, light on dark) and Apple offers no API
+> to change it. Inactive **icons** do take `unselectedIconColor`; for the
+> labels, pick `brightness` to suit your design.
 
 ## Good to know
 

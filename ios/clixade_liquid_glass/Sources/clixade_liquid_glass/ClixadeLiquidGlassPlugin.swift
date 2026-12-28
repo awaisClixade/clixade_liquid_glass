@@ -9,7 +9,7 @@ import UIKit
 public class ClixadeLiquidGlassPlugin: NSObject, FlutterPlugin {
   public static func register(with registrar: FlutterPluginRegistrar) {
     registrar.register(
-      GlassTabBarFactory(messenger: registrar.messenger()),
+      GlassTabBarFactory(registrar: registrar),
       withId: "clixade_glass_tab_bar"
     )
     registrar.register(GlassEffectFactory(), withId: "clixade_glass_effect")
@@ -26,7 +26,7 @@ private struct GlassParams {
 
   func color(_ key: String, alphaKey: String? = nil) -> UIColor? {
     guard let hex = raw[key] as? String, let color = UIColor(glassHex: hex) else { return nil }
-    if let alphaKey, let alpha = raw[alphaKey] as? Double {
+    if let alpha = raw[alphaKey ?? key + "Alpha"] as? Double {
       return color.withAlphaComponent(CGFloat(alpha))
     }
     return color
@@ -47,10 +47,10 @@ private struct GlassParams {
 
 /// Builds a `GlassTabBarView` for each `GlassTabBar` widget.
 class GlassTabBarFactory: NSObject, FlutterPlatformViewFactory {
-  private let messenger: FlutterBinaryMessenger
+  private let registrar: FlutterPluginRegistrar
 
-  init(messenger: FlutterBinaryMessenger) {
-    self.messenger = messenger
+  init(registrar: FlutterPluginRegistrar) {
+    self.registrar = registrar
     super.init()
   }
 
@@ -63,93 +63,217 @@ class GlassTabBarFactory: NSObject, FlutterPlatformViewFactory {
     viewIdentifier viewId: Int64,
     arguments args: Any?
   ) -> FlutterPlatformView {
-    GlassTabBarView(frame: frame, viewId: viewId, args: args, messenger: messenger)
+    GlassTabBarView(frame: frame, viewId: viewId, args: args, registrar: registrar)
   }
 }
 
 /// A UITabBar driven from Flutter. Built against the iOS 26 SDK it draws the
 /// system's Liquid Glass.
 ///
-/// Params: `items` ([{title, icon, selectedIcon}], SF Symbol names),
-/// `selectedIndex`, `tintColor`, `unselectedTintColor` ("#RRGGBB"),
-/// `brightness`.
+/// Params (colours are "#RRGGBB" plus an optional "<key>Alpha"):
+/// - `items`: [{title, icon, selectedIcon (SF Symbols), iconAsset,
+///   selectedIconAsset (Flutter asset paths), keepIconColors, color, badge,
+///   badgeColor}]
+/// - `selectedIndex`, `brightness`
+/// - `selectedIconColor`, `unselectedIconColor`, `selectedLabelColor`,
+///   `unselectedLabelColor`, `badgeColor`, `glassTintColor`
+/// - `labelFontSize`, `labelFontWeight` (100–900), `assetIconSize`
+///
 /// Channel `clixade_glass_tab_bar_<id>`: sends `onTap(index)`, takes
-/// `select(index)`.
+/// `select(index)` and `update(params)`.
 class GlassTabBarView: NSObject, FlutterPlatformView, UITabBarDelegate {
   private let tabBar: UITabBar
   private let channel: FlutterMethodChannel
+  private let registrar: FlutterPluginRegistrar
 
-  init(frame: CGRect, viewId: Int64, args: Any?, messenger: FlutterBinaryMessenger) {
+  init(frame: CGRect, viewId: Int64, args: Any?, registrar: FlutterPluginRegistrar) {
     tabBar = UITabBar(frame: frame)
+    self.registrar = registrar
     channel = FlutterMethodChannel(
       name: "clixade_glass_tab_bar_\(viewId)",
-      binaryMessenger: messenger
+      binaryMessenger: registrar.messenger()
     )
     super.init()
 
-    let params = GlassParams(args)
-    let items = params.raw["items"] as? [[String: String]] ?? []
-    let unselected = params.color("unselectedTintColor")
-    tabBar.items = items.enumerated().map { index, item in
-      var image = UIImage(systemName: item["icon"] ?? "circle")
-      // iOS 26's Liquid Glass tab bar ignores `unselectedItemTintColor` and
-      // draws unselected icons in its own dark label colour. An icon that is
-      // already coloured (.alwaysOriginal) is left as it is, so the colour
-      // sticks. The selected image stays a template, so `tintColor` still
-      // colours it.
-      if let color = unselected {
-        image = image?.withTintColor(color, renderingMode: .alwaysOriginal)
-      }
-      let tabItem = UITabBarItem(
-        title: item["title"],
-        image: image,
-        selectedImage: UIImage(systemName: item["selectedIcon"] ?? item["icon"] ?? "circle")
-      )
-      if let color = unselected {
-        tabItem.setTitleTextAttributes([.foregroundColor: color], for: .normal)
-      }
-      tabItem.tag = index
-      return tabItem
-    }
-
-    if let color = params.color("tintColor") { tabBar.tintColor = color }
-    if let color = unselected {
-      // Still honoured before iOS 26.
-      tabBar.unselectedItemTintColor = color
-      // iOS 26 takes the unselected label colour only from the appearance.
-      let appearance = UITabBarAppearance()
-      appearance.configureWithDefaultBackground()
-      for layout in [
-        appearance.stackedLayoutAppearance,
-        appearance.inlineLayoutAppearance,
-        appearance.compactInlineLayoutAppearance,
-      ] {
-        layout.normal.iconColor = color
-        layout.normal.titleTextAttributes = [.foregroundColor: color]
-        if let tint = params.color("tintColor") {
-          layout.selected.iconColor = tint
-          layout.selected.titleTextAttributes = [.foregroundColor: tint]
-        }
-      }
-      tabBar.standardAppearance = appearance
-      tabBar.scrollEdgeAppearance = appearance
-    }
-    tabBar.overrideUserInterfaceStyle = params.interfaceStyle
-
-    select(params.raw["selectedIndex"] as? Int ?? 0)
+    configure(GlassParams(args))
     tabBar.delegate = self
 
     channel.setMethodCallHandler { [weak self] call, result in
-      if call.method == "select", let index = call.arguments as? Int {
-        self?.select(index)
+      switch call.method {
+      case "select":
+        if let index = call.arguments as? Int { self?.select(index) }
         result(nil)
-      } else {
+      case "update":
+        self?.configure(GlassParams(call.arguments))
+        result(nil)
+      default:
         result(FlutterMethodNotImplemented)
       }
     }
   }
 
   func view() -> UIView { tabBar }
+
+  /// Applies every param. Runs at creation and on each `update`.
+  ///
+  /// iOS 26's Liquid Glass bar ignores `unselectedItemTintColor` and parts of
+  /// the appearance API, so each colour is set three ways: baked into the
+  /// icon image (.alwaysOriginal, which the system leaves alone), on the item,
+  /// and in a UITabBarAppearance (what earlier iOS versions read).
+  private func configure(_ params: GlassParams) {
+    let selectedIcon = params.color("selectedIconColor")
+    let unselectedIcon = params.color("unselectedIconColor")
+    let selectedLabel = params.color("selectedLabelColor")
+    let unselectedLabel = params.color("unselectedLabelColor")
+    let badgeColor = params.color("badgeColor")
+    let font = Self.font(params)
+    let iconSize = CGFloat(params.raw["assetIconSize"] as? Double ?? 25)
+
+    let items = params.raw["items"] as? [[String: Any]] ?? []
+    tabBar.items = items.enumerated().map { index, item in
+      let itemParams = GlassParams(item)
+      // A tab's own colour wins over the bar's selected colours.
+      let tabColor = itemParams.color("color")
+      let onIcon = tabColor ?? selectedIcon
+      let onLabel = tabColor ?? selectedLabel
+      let keepColors = item["keepIconColors"] as? Bool ?? false
+
+      let normal = image(item, asset: "iconAsset", symbol: "icon", size: iconSize)
+      let selected = image(item, asset: "selectedIconAsset", symbol: "selectedIcon", size: iconSize)
+        ?? normal
+      let tabItem = UITabBarItem(
+        title: item["title"] as? String,
+        image: Self.colored(normal, unselectedIcon, keep: keepColors),
+        selectedImage: Self.colored(selected, onIcon, keep: keepColors)
+      )
+      tabItem.tag = index
+      tabItem.setTitleTextAttributes(Self.attributes(unselectedLabel, font), for: .normal)
+      tabItem.setTitleTextAttributes(Self.attributes(onLabel, font), for: .selected)
+
+      if let badge = item["badge"] as? String {
+        tabItem.badgeValue = badge
+        tabItem.badgeColor = itemParams.color("badgeColor") ?? badgeColor
+      }
+
+      // Per-tab appearance: iOS 26 reads a tab's own label colours from here.
+      let appearance = makeAppearance(
+        params,
+        selectedIcon: onIcon, unselectedIcon: unselectedIcon,
+        selectedLabel: onLabel, unselectedLabel: unselectedLabel,
+        badge: itemParams.color("badgeColor") ?? badgeColor, font: font
+      )
+      tabItem.standardAppearance = appearance
+      tabItem.scrollEdgeAppearance = appearance
+      return tabItem
+    }
+
+    if let color = selectedIcon { tabBar.tintColor = color }
+    if let color = unselectedIcon { tabBar.unselectedItemTintColor = color }
+    let appearance = makeAppearance(
+      params,
+      selectedIcon: selectedIcon, unselectedIcon: unselectedIcon,
+      selectedLabel: selectedLabel, unselectedLabel: unselectedLabel,
+      badge: badgeColor, font: font
+    )
+    tabBar.standardAppearance = appearance
+    tabBar.scrollEdgeAppearance = appearance
+    tabBar.overrideUserInterfaceStyle = params.interfaceStyle
+
+    select(params.raw["selectedIndex"] as? Int ?? 0)
+  }
+
+  private func makeAppearance(
+    _ params: GlassParams,
+    selectedIcon: UIColor?, unselectedIcon: UIColor?,
+    selectedLabel: UIColor?, unselectedLabel: UIColor?,
+    badge: UIColor?, font: UIFont?
+  ) -> UITabBarAppearance {
+    let appearance = UITabBarAppearance()
+    appearance.configureWithDefaultBackground()
+    if let tint = params.color("glassTintColor") {
+      appearance.backgroundColor = tint
+    }
+    for layout in [
+      appearance.stackedLayoutAppearance,
+      appearance.inlineLayoutAppearance,
+      appearance.compactInlineLayoutAppearance,
+    ] {
+      if let color = unselectedIcon { layout.normal.iconColor = color }
+      if let color = selectedIcon { layout.selected.iconColor = color }
+      layout.normal.titleTextAttributes = Self.attributes(unselectedLabel, font)
+      layout.selected.titleTextAttributes = Self.attributes(selectedLabel, font)
+      if let badge {
+        layout.normal.badgeBackgroundColor = badge
+        layout.selected.badgeBackgroundColor = badge
+      }
+    }
+    return appearance
+  }
+
+  /// A Flutter asset (PNG/JPG) when given, else an SF Symbol.
+  private func image(_ item: [String: Any], asset: String, symbol: String, size: CGFloat) -> UIImage? {
+    if let path = item[asset] as? String, let image = assetImage(path, size: size) {
+      return image
+    }
+    guard let name = item[symbol] as? String else { return nil }
+    return UIImage(systemName: name)
+  }
+
+  /// Loads the sharpest variant Flutter bundled (3.0x/, 2.0x/, then the base
+  /// file) and scales it to `size` points tall.
+  private func assetImage(_ path: String, size: CGFloat) -> UIImage? {
+    let url = URL(fileURLWithPath: path)
+    let dir = url.deletingLastPathComponent().path
+    let file = url.lastPathComponent
+    let prefix = dir.isEmpty || dir == "." || dir == "/" ? "" : dir + "/"
+    for variant in ["\(prefix)3.0x/\(file)", "\(prefix)2.0x/\(file)", path] {
+      let key = registrar.lookupKey(forAsset: variant)
+      guard let file = Bundle.main.path(forResource: key, ofType: nil),
+            let image = UIImage(contentsOfFile: file),
+            image.size.height > 0 else { continue }
+      let width = size * image.size.width / image.size.height
+      let format = UIGraphicsImageRendererFormat()
+      format.scale = UIScreen.main.scale
+      return UIGraphicsImageRenderer(size: CGSize(width: width, height: size), format: format)
+        .image { _ in image.draw(in: CGRect(x: 0, y: 0, width: width, height: size)) }
+    }
+    return nil
+  }
+
+  /// Bakes `color` into the image, so the system can't recolour it. With no
+  /// colour it stays a template the bar tints; `keep` leaves its own colours.
+  private static func colored(_ image: UIImage?, _ color: UIColor?, keep: Bool) -> UIImage? {
+    guard let image else { return nil }
+    if keep { return image.withRenderingMode(.alwaysOriginal) }
+    if let color { return image.withTintColor(color, renderingMode: .alwaysOriginal) }
+    return image.withRenderingMode(.alwaysTemplate)
+  }
+
+  private static func attributes(_ color: UIColor?, _ font: UIFont?) -> [NSAttributedString.Key: Any] {
+    var attributes: [NSAttributedString.Key: Any] = [:]
+    if let color { attributes[.foregroundColor] = color }
+    if let font { attributes[.font] = font }
+    return attributes
+  }
+
+  private static func font(_ params: GlassParams) -> UIFont? {
+    let size = params.raw["labelFontSize"] as? Double
+    let weight = params.raw["labelFontWeight"] as? Int
+    guard size != nil || weight != nil else { return nil }
+    let uiWeight: UIFont.Weight
+    switch weight ?? 500 {
+    case ..<200: uiWeight = .ultraLight
+    case ..<300: uiWeight = .thin
+    case ..<400: uiWeight = .light
+    case ..<500: uiWeight = .regular
+    case ..<600: uiWeight = .medium
+    case ..<700: uiWeight = .semibold
+    case ..<800: uiWeight = .bold
+    case ..<900: uiWeight = .heavy
+    default: uiWeight = .black
+    }
+    return .systemFont(ofSize: CGFloat(size ?? 10), weight: uiWeight)
+  }
 
   private func select(_ index: Int) {
     guard let items = tabBar.items, items.indices.contains(index) else { return }

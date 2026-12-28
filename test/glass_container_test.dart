@@ -4,7 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// The fallback path runs in tests (not iOS 26), and shares the layout.
 void main() {
-  testWidgets('width without height inside a scroll view takes the child height', (tester) async {
+  testWidgets(
+      'width without height inside a scroll view takes the child height',
+      (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(

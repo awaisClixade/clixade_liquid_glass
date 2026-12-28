@@ -1,3 +1,22 @@
+## 1.1.0
+
+* `GlassTabBar` is now fully styleable:
+  * `selectedIconColor`, `unselectedIconColor`, `selectedLabelColor`,
+    `unselectedLabelColor` (default to `tintColor` / `unselectedTintColor`).
+  * `labelStyle`: label font size and weight.
+  * `badgeColor` and `glassTintColor` (tints the bar's glass).
+  * `assetIconSize`: height of asset icons.
+* `GlassTabItem`:
+  * `iconAsset` / `selectedIconAsset`: your own PNG/JPG icons instead of SF
+    Symbols (2.0x/ and 3.0x/ variants are used).
+  * `keepIconColors`: draw a multi-coloured icon as it is.
+  * `color`: a colour for this tab only when selected.
+  * `badge` (`'3'`, `'New'`, or `''` for a dot) and `badgeColor`.
+* Changing titles, icons, badges or colours now restyles the native bar in
+  place instead of rebuilding it.
+* Note: on iOS 26+ inactive labels are drawn by the system; Apple has no API
+  to recolour them, so `unselectedLabelColor` only shows before iOS 26.
+
 ## 1.0.6
 
 * Fix: `GlassTabBar`'s `unselectedTintColor` was ignored on iOS 26+, so

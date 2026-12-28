@@ -113,6 +113,8 @@ class _DemoPageState extends State<DemoPage> {
               onTap: (i) => setState(() => _tab = i),
               tintColor: _blue,
               unselectedTintColor: Colors.grey,
+              labelStyle: const TextStyle(fontWeight: FontWeight.w600),
+              glassTintColor: _blue.withValues(alpha: .08),
               items: const [
                 GlassTabItem(
                   title: 'Home',
@@ -123,8 +125,13 @@ class _DemoPageState extends State<DemoPage> {
                   title: 'Profiles',
                   icon: 'person.crop.circle',
                   selectedIcon: 'person.crop.circle.fill',
+                  badge: '2',
                 ),
-                GlassTabItem(title: 'Meal', icon: 'fork.knife'),
+                GlassTabItem(
+                  title: 'Meal',
+                  icon: 'fork.knife',
+                  color: Colors.orange,
+                ),
               ],
               fallback: NavigationBar(
                 height: 64,

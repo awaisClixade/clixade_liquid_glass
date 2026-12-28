@@ -5,25 +5,72 @@ import 'package:flutter/services.dart';
 
 import 'glass_support.dart';
 
-/// One tab. [icon] and [selectedIcon] are SF Symbol names, as listed in
-/// Apple's SF Symbols app (e.g. `house` / `house.fill`).
+/// One tab.
+///
+/// The icon is either an SF Symbol name ([icon], as listed in Apple's SF
+/// Symbols app, e.g. `house` / `house.fill`) or a Flutter asset
+/// ([iconAsset], a PNG or JPG declared in pubspec.yaml). Give one of the two.
 class GlassTabItem {
   const GlassTabItem({
     required this.title,
-    required this.icon,
-    String? selectedIcon,
-  }) : selectedIcon = selectedIcon ?? icon;
+    this.icon,
+    this.selectedIcon,
+    this.iconAsset,
+    this.selectedIconAsset,
+    this.keepIconColors = false,
+    this.color,
+    this.badge,
+    this.badgeColor,
+  }) : assert(
+            icon != null || iconAsset != null, 'Give an icon or an iconAsset');
 
   final String title;
-  final String icon;
-  final String selectedIcon;
 
-  Map<String, String> _toMap() => {
+  /// SF Symbol for the tab. [selectedIcon] defaults to it.
+  final String? icon;
+  final String? selectedIcon;
+
+  /// Asset path, e.g. `assets/nav/home.png`. Wins over [icon]. Flutter's
+  /// 2.0x/ and 3.0x/ variants are used when present. [selectedIconAsset]
+  /// defaults to it (or to [selectedIcon] when that is set).
+  final String? iconAsset;
+  final String? selectedIconAsset;
+
+  /// Draw the icon in its own colours instead of the bar's icon colours,
+  /// for multi-coloured artwork.
+  final bool keepIconColors;
+
+  /// This tab's colour when selected (icon and label). Overrides the bar's
+  /// selected colours.
+  final Color? color;
+
+  /// Badge text: `'3'`, `'New'`, or `''` for a plain dot. Null hides it.
+  final String? badge;
+
+  /// Badge background. Defaults to the bar's `badgeColor`, then system red.
+  final Color? badgeColor;
+
+  Map<String, Object> _toMap() => {
         'title': title,
-        'icon': icon,
-        'selectedIcon': selectedIcon,
+        if (icon != null) 'icon': icon!,
+        if ((selectedIcon ?? icon) != null)
+          'selectedIcon': (selectedIcon ?? icon)!,
+        if (iconAsset != null) 'iconAsset': iconAsset!,
+        if (selectedIconAsset != null) 'selectedIconAsset': selectedIconAsset!,
+        if (selectedIconAsset == null &&
+            selectedIcon == null &&
+            iconAsset != null)
+          'selectedIconAsset': iconAsset!,
+        'keepIconColors': keepIconColors,
+        ..._colorParam('color', color),
+        if (badge != null) 'badge': badge!,
+        ..._colorParam('badgeColor', badgeColor),
       };
 }
+
+/// "#RRGGBB" under [key] and the opacity under "`<key>Alpha`".
+Map<String, Object> _colorParam(String key, Color? color) =>
+    color == null ? const {} : {key: glassHex(color), '${key}Alpha': color.a};
 
 /// A native iOS tab bar (UITabBar) with Apple's Liquid Glass.
 ///
@@ -53,6 +100,14 @@ class GlassTabBar extends StatefulWidget {
     this.width,
     this.tintColor,
     this.unselectedTintColor,
+    this.selectedIconColor,
+    this.unselectedIconColor,
+    this.selectedLabelColor,
+    this.unselectedLabelColor,
+    this.labelStyle,
+    this.badgeColor,
+    this.glassTintColor,
+    this.assetIconSize = 25,
     this.brightness = GlassBrightness.light,
     this.fallback,
   });
@@ -70,6 +125,37 @@ class GlassTabBar extends StatefulWidget {
 
   /// Colour of the other tabs. System grey when null.
   final Color? unselectedTintColor;
+
+  /// Selected / inactive icon colour. Default to [tintColor] /
+  /// [unselectedTintColor].
+  final Color? selectedIconColor;
+  final Color? unselectedIconColor;
+
+  /// Selected / inactive label colour. Default to [tintColor] /
+  /// [unselectedTintColor].
+  ///
+  /// On iOS 26+ the system draws inactive labels itself (dark on light glass,
+  /// light on dark) and Apple offers no way to change that, so
+  /// [unselectedLabelColor] only shows before iOS 26. Inactive icons do
+  /// follow [unselectedIconColor] everywhere.
+  final Color? selectedLabelColor;
+  final Color? unselectedLabelColor;
+
+  /// Label font. Only `fontSize` and `fontWeight` are used: the native bar
+  /// draws with the system font. Its colour is ignored (use the colours above).
+  final TextStyle? labelStyle;
+
+  /// Background of every badge (see [GlassTabItem.badge]). System red when
+  /// null.
+  final Color? badgeColor;
+
+  /// Tints the bar's glass. **Keep alpha low** (0.1–0.3), or it reads as a
+  /// solid bar.
+  final Color? glassTintColor;
+
+  /// Height in points of [GlassTabItem.iconAsset] icons. SF Symbols keep the
+  /// system size.
+  final double assetIconSize;
 
   final GlassBrightness brightness;
 
@@ -89,11 +175,59 @@ class _GlassTabBarState extends State<GlassTabBar> {
   @override
   void didUpdateWidget(covariant GlassTabBar oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // A tab changed from Flutter (not a tap on the bar) still moves the native
-    // selection. After a tap it is already there, so this is a no-op.
-    if (oldWidget.selectedIndex != widget.selectedIndex) {
+    final params = _params(widget);
+    if (!_sameParams(_params(oldWidget), params)) {
+      // Titles, icons, badges or colours changed: restyle the native bar in
+      // place (it keeps its glass and position) rather than rebuilding it.
+      _channel?.invokeMethod('update', params);
+    } else if (oldWidget.selectedIndex != widget.selectedIndex) {
+      // A tab changed from Flutter (not a tap on the bar) still moves the
+      // native selection. After a tap it is already there: a no-op.
       _channel?.invokeMethod('select', widget.selectedIndex);
     }
+  }
+
+  static Map<String, Object> _params(GlassTabBar w) {
+    final weight = w.labelStyle?.fontWeight;
+    final fontSize = w.labelStyle?.fontSize;
+    return {
+      'items': w.items.map((i) => i._toMap()).toList(),
+      'selectedIndex': w.selectedIndex,
+      ..._colorParam('selectedIconColor', w.selectedIconColor ?? w.tintColor),
+      ..._colorParam('unselectedIconColor',
+          w.unselectedIconColor ?? w.unselectedTintColor),
+      ..._colorParam('selectedLabelColor', w.selectedLabelColor ?? w.tintColor),
+      ..._colorParam('unselectedLabelColor',
+          w.unselectedLabelColor ?? w.unselectedTintColor),
+      ..._colorParam('badgeColor', w.badgeColor),
+      ..._colorParam('glassTintColor', w.glassTintColor),
+      if (fontSize != null) 'labelFontSize': fontSize,
+      if (weight != null) 'labelFontWeight': weight.value,
+      'assetIconSize': w.assetIconSize,
+      'brightness': w.brightness.name,
+    };
+  }
+
+  static bool _sameParams(Map<String, Object> a, Map<String, Object> b) {
+    // selectedIndex alone goes through 'select'.
+    final x = Map.of(a)..remove('selectedIndex');
+    final y = Map.of(b)..remove('selectedIndex');
+    return _deepEquals(x, y);
+  }
+
+  static bool _deepEquals(Object? a, Object? b) {
+    if (a is Map && b is Map) {
+      return a.length == b.length &&
+          a.keys.every((k) => b.containsKey(k) && _deepEquals(a[k], b[k]));
+    }
+    if (a is List && b is List) {
+      if (a.length != b.length) return false;
+      for (var i = 0; i < a.length; i++) {
+        if (!_deepEquals(a[i], b[i])) return false;
+      }
+      return true;
+    }
+    return a == b;
   }
 
   @override
@@ -108,20 +242,9 @@ class _GlassTabBarState extends State<GlassTabBar> {
     if (!isLiquidGlassSupported) {
       bar = widget.fallback ?? const SizedBox.shrink();
     } else {
-      final tint = widget.tintColor;
-      final unselected = widget.unselectedTintColor;
       bar = UiKitView(
-        // Creation params are read once, so new titles (a language change)
-        // build a fresh native bar.
-        key: ValueKey(widget.items.map((i) => i.title).join('|')),
         viewType: 'clixade_glass_tab_bar',
-        creationParams: {
-          'items': widget.items.map((i) => i._toMap()).toList(),
-          'selectedIndex': widget.selectedIndex,
-          if (tint != null) 'tintColor': glassHex(tint),
-          if (unselected != null) 'unselectedTintColor': glassHex(unselected),
-          'brightness': widget.brightness.name,
-        },
+        creationParams: _params(widget),
         creationParamsCodec: const StandardMessageCodec(),
         // Claim every touch on the bar for the native view at once. Without
         // this Flutter holds touches back while its gesture arena decides; a
