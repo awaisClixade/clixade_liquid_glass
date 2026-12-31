@@ -2,7 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
 
 import 'glass_support.dart';
@@ -132,12 +132,11 @@ class GlassContainer extends StatelessWidget {
       filter: ImageFilter.blur(sigmaX: fallbackBlur, sigmaY: fallbackBlur),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: fallbackColor ?? Colors.white.withValues(alpha: .45),
+          color: fallbackColor ?? const Color(0x73FFFFFF),
           borderRadius: shape == GlassShape.circle ? null : radius,
           shape:
               shape == GlassShape.circle ? BoxShape.circle : BoxShape.rectangle,
-          border: fallbackBorder ??
-              Border.all(color: Colors.black.withValues(alpha: .08)),
+          border: fallbackBorder ?? Border.all(color: const Color(0x14000000)),
         ),
       ),
     );

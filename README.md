@@ -3,6 +3,12 @@
 Apple's native **Liquid Glass** for Flutter apps, on any container, button or
 tab bar, at any size.
 
+| Containers | Buttons | Tab bar |
+|:---:|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/awaisClixade/clixade_liquid_glass/master/doc/media/containers_reel.webp" width="240" alt="Regular, clear, tinted and dark glass containers over scrolling content"> | <img src="https://raw.githubusercontent.com/awaisClixade/clixade_liquid_glass/master/doc/media/buttons_reel.webp" width="240" alt="Glass buttons being pressed"> | <img src="https://raw.githubusercontent.com/awaisClixade/clixade_liquid_glass/master/doc/media/tab_bar_reel.webp" width="240" alt="Native glass tab bar switching tabs"> |
+
+*Recorded on the iOS 26.1 simulator from [example/lib/showcase.dart](https://github.com/awaisClixade/clixade_liquid_glass/blob/master/example/lib/showcase.dart).*
+
 | Widget | What it is |
 |---|---|
 | `GlassContainer` | Glass behind any Flutter content. Size, padding, margin, shape, radius, tint, style. |
@@ -23,7 +29,7 @@ or in `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  clixade_liquid_glass: ^1.1.0
+  clixade_liquid_glass: ^1.1.1
 ```
 
 Then a **full rebuild** (`flutter clean`, then run): native
@@ -83,6 +89,8 @@ Everything `GlassContainer` takes (default shape `capsule`, padding 20×12), plu
 (default 0.95; 1 turns it off), `semanticLabel`.
 
 ## GlassTabBar
+
+![A native glass tab bar with a badge and per-tab colours](https://raw.githubusercontent.com/awaisClixade/clixade_liquid_glass/master/doc/media/tab_bar_wide_reel.webp)
 
 ```dart
 GlassTabBar(

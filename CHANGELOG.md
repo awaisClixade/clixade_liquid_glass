@@ -1,3 +1,10 @@
+## 1.1.1
+
+* The package no longer imports `package:flutter/material.dart`, which newer
+  Flutter versions deprecate. No API changes.
+* README: recordings of every widget, plus screenshots on pub.dev.
+* Example: `lib/showcase.dart`, the self-playing demo behind the recordings.
+
 ## 1.1.0
 
 * `GlassTabBar` is now fully styleable:
