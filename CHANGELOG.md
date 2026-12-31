@@ -1,3 +1,8 @@
+## 1.1.2
+
+* New README recordings and screenshots, showing the widgets in real app
+  screens. No code changes.
+
 ## 1.1.1
 
 * The package no longer imports `package:flutter/material.dart`, which newer

@@ -3,9 +3,11 @@
 Apple's native **Liquid Glass** for Flutter apps, on any container, button or
 tab bar, at any size.
 
-| Containers | Buttons | Tab bar |
+![Three app screens using the package: a destination page, a travel app and a weather app](https://raw.githubusercontent.com/awaisClixade/clixade_liquid_glass/master/doc/media/hero.webp)
+
+| Tab bar | Buttons | Containers |
 |:---:|:---:|:---:|
-| <img src="https://raw.githubusercontent.com/awaisClixade/clixade_liquid_glass/master/doc/media/containers_reel.webp" width="240" alt="Regular, clear, tinted and dark glass containers over scrolling content"> | <img src="https://raw.githubusercontent.com/awaisClixade/clixade_liquid_glass/master/doc/media/buttons_reel.webp" width="240" alt="Glass buttons being pressed"> | <img src="https://raw.githubusercontent.com/awaisClixade/clixade_liquid_glass/master/doc/media/tab_bar_reel.webp" width="240" alt="Native glass tab bar switching tabs"> |
+| <img src="https://raw.githubusercontent.com/awaisClixade/clixade_liquid_glass/master/doc/media/tab_bar_reel.webp" width="260" alt="A travel app switching tabs on the native glass tab bar"> | <img src="https://raw.githubusercontent.com/awaisClixade/clixade_liquid_glass/master/doc/media/buttons_reel.webp" width="260" alt="Glass buttons being pressed on a destination page"> | <img src="https://raw.githubusercontent.com/awaisClixade/clixade_liquid_glass/master/doc/media/containers_reel.webp" width="260" alt="A weather app with glass cards scrolling over a landscape"> |
 
 *Recorded on the iOS 26.1 simulator from [example/lib/showcase.dart](https://github.com/awaisClixade/clixade_liquid_glass/blob/master/example/lib/showcase.dart).*
 
@@ -29,7 +31,7 @@ or in `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  clixade_liquid_glass: ^1.1.1
+  clixade_liquid_glass: ^1.1.2
 ```
 
 Then a **full rebuild** (`flutter clean`, then run): native
